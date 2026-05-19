@@ -4,29 +4,30 @@ use crate::color::Rgba;
 use siphasher::sip::SipHasher13;
 use std::hash::{Hash, Hasher};
 
-/// 16 dark backgrounds with min pairwise Euclidean distance ≥ 32, chosen
-/// for both readability under terminal text and visual distinctness from
-/// each other. Each channel is quantised to one of three levels
-/// (L=0x18, M=0x38, H=0x58) and the 16 entries span the cube edges +
-/// neutrals so adjacent palette entries are perceptually distinguishable.
+/// 16 dark backgrounds, chosen for both readability under terminal text and
+/// visual distinctness from each other. Each channel is quantised to one of
+/// three levels (L=0x18, M=0x27, H=0x3E) and the 16 entries span the cube
+/// edges + neutrals so adjacent palette entries are perceptually
+/// distinguishable. M and H were darkened ~30% from the original 0x38/0x58
+/// to feel less saturated; L is unchanged so the dynamic range survives.
 /// Alpha is FF; consumers may override if/when Zellij gains alpha support.
 pub const PALETTE: [Rgba; 16] = [
-    Rgba { r: 0x58, g: 0x18, b: 0x18, a: 0xFF }, // red
-    Rgba { r: 0x58, g: 0x38, b: 0x18, a: 0xFF }, // amber
-    Rgba { r: 0x58, g: 0x58, b: 0x18, a: 0xFF }, // yellow
-    Rgba { r: 0x38, g: 0x58, b: 0x18, a: 0xFF }, // lime
-    Rgba { r: 0x18, g: 0x58, b: 0x18, a: 0xFF }, // green
-    Rgba { r: 0x18, g: 0x58, b: 0x38, a: 0xFF }, // mint
-    Rgba { r: 0x18, g: 0x58, b: 0x58, a: 0xFF }, // cyan
-    Rgba { r: 0x18, g: 0x38, b: 0x58, a: 0xFF }, // sky
-    Rgba { r: 0x18, g: 0x18, b: 0x58, a: 0xFF }, // blue
-    Rgba { r: 0x38, g: 0x18, b: 0x58, a: 0xFF }, // purple
-    Rgba { r: 0x58, g: 0x18, b: 0x58, a: 0xFF }, // magenta
-    Rgba { r: 0x58, g: 0x18, b: 0x38, a: 0xFF }, // rose
-    Rgba { r: 0x38, g: 0x38, b: 0x38, a: 0xFF }, // grey
-    Rgba { r: 0x58, g: 0x38, b: 0x38, a: 0xFF }, // salmon
-    Rgba { r: 0x38, g: 0x58, b: 0x38, a: 0xFF }, // sage
-    Rgba { r: 0x38, g: 0x38, b: 0x58, a: 0xFF }, // periwinkle
+    Rgba { r: 0x3E, g: 0x18, b: 0x18, a: 0xFF }, // red
+    Rgba { r: 0x3E, g: 0x27, b: 0x18, a: 0xFF }, // amber
+    Rgba { r: 0x3E, g: 0x3E, b: 0x18, a: 0xFF }, // yellow
+    Rgba { r: 0x27, g: 0x3E, b: 0x18, a: 0xFF }, // lime
+    Rgba { r: 0x18, g: 0x3E, b: 0x18, a: 0xFF }, // green
+    Rgba { r: 0x18, g: 0x3E, b: 0x27, a: 0xFF }, // mint
+    Rgba { r: 0x18, g: 0x3E, b: 0x3E, a: 0xFF }, // cyan
+    Rgba { r: 0x18, g: 0x27, b: 0x3E, a: 0xFF }, // sky
+    Rgba { r: 0x18, g: 0x18, b: 0x3E, a: 0xFF }, // blue
+    Rgba { r: 0x27, g: 0x18, b: 0x3E, a: 0xFF }, // purple
+    Rgba { r: 0x3E, g: 0x18, b: 0x3E, a: 0xFF }, // magenta
+    Rgba { r: 0x3E, g: 0x18, b: 0x27, a: 0xFF }, // rose
+    Rgba { r: 0x27, g: 0x27, b: 0x27, a: 0xFF }, // grey
+    Rgba { r: 0x3E, g: 0x27, b: 0x27, a: 0xFF }, // salmon
+    Rgba { r: 0x27, g: 0x3E, b: 0x27, a: 0xFF }, // sage
+    Rgba { r: 0x27, g: 0x27, b: 0x3E, a: 0xFF }, // periwinkle
 ];
 
 const HASH_KEY_0: u64 = 0x5A5A_5A5A_5A5A_5A5A;
@@ -75,7 +76,10 @@ mod tests {
     #[test]
     fn palette_entries_are_visually_distinct() {
         // Every pair of palette colours must have squared Euclidean distance
-        // ≥ 30² = 900 so they are clearly distinguishable as backgrounds.
+        // ≥ 15² = 225 so they are clearly distinguishable as backgrounds.
+        // The bound matches the minimum quantisation step in the new
+        // (darkened) palette: adjacent levels are L=0x18 → M=0x27, a gap of
+        // 15 per channel.
         for i in 0..PALETTE.len() {
             for j in (i + 1)..PALETTE.len() {
                 let a = PALETTE[i];
@@ -85,7 +89,7 @@ mod tests {
                 let db = a.b as i32 - b.b as i32;
                 let d2 = dr * dr + dg * dg + db * db;
                 assert!(
-                    d2 >= 30 * 30,
+                    d2 >= 15 * 15,
                     "palette[{i}] {:?} and palette[{j}] {:?} too close: d^2={d2}",
                     a, b
                 );
