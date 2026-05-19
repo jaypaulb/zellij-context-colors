@@ -3,6 +3,7 @@ mod config;
 mod context_key;
 mod ssh_parser;
 mod palette;
+mod state;
 
 use zellij_tile::prelude::*;
 
