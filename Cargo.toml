@@ -11,7 +11,7 @@ repository = "https://github.com/jaypaulb/zellij-context-colors"
 crate-type = ["cdylib"]
 
 [dependencies]
-zellij-tile = "0.41"
+zellij-tile = "0.44"
 serde = { version = "1", features = ["derive"] }
 toml = "0.8"
 siphasher = "1"
