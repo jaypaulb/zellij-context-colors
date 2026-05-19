@@ -52,6 +52,26 @@ impl ZellijPlugin for State {
     }
 
     fn update(&mut self, event: Event) -> bool {
+        // DIAGNOSTIC: log every relevant event before guards so we can see
+        // CommandChanged / CwdChanged that the current guards may be filtering.
+        match &event {
+            Event::CommandChanged(pid, argv, is_fg, _) => {
+                eprintln!(
+                    "zctx-diag: CommandChanged pane={pid:?} argv={argv:?} is_foreground={is_fg}"
+                );
+            }
+            Event::CwdChanged(pid, cwd, _) => {
+                eprintln!("zctx-diag: CwdChanged pane={pid:?} cwd={cwd:?}");
+            }
+            Event::PaneUpdate(_) => {
+                eprintln!("zctx-diag: PaneUpdate");
+            }
+            Event::PaneClosed(pid) => {
+                eprintln!("zctx-diag: PaneClosed pane={pid:?}");
+            }
+            _ => {}
+        }
+
         match event {
             Event::PermissionRequestResult(PermissionStatus::Granted) => {
                 self.permissions_granted = true;
@@ -78,6 +98,9 @@ impl ZellijPlugin for State {
             Event::CommandChanged(PaneId::Terminal(pane_id), argv, is_foreground, _clients)
                 if self.permissions_granted && is_foreground =>
             {
+                eprintln!(
+                    "zctx-diag: dispatching on_command_changed pane={pane_id} argv={argv:?}"
+                );
                 self.with_pane(pane_id, |ctx| ctx.on_command_changed(&argv));
                 self.apply(pane_id);
             }
@@ -173,5 +196,20 @@ impl State {
 #[cfg(test)]
 #[no_mangle]
 extern "C" fn host_run_plugin_command() {}
+
+// Zellij's plugin host invokes `_start` to initialize the module before
+// calling any plugin callback. On wasm32-wasip1, `cdylib` does not emit
+// `_start` automatically (only `bin` crates do), so we export it here and
+// run the linker-emitted WASI constructors so stdio / env / allocator are
+// initialized. Without this, instantiation fails with
+// "could not find exported function".
+#[cfg(target_arch = "wasm32")]
+#[no_mangle]
+pub extern "C" fn _start() {
+    extern "C" {
+        fn __wasm_call_ctors();
+    }
+    unsafe { __wasm_call_ctors(); }
+}
 
 register_plugin!(State);
