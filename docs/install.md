@@ -23,13 +23,18 @@ cp target/wasm32-wasip1/release/zellij_context_colors.wasm \
 
 ## Load at session start
 
-Copy `assets/layout.kdl` from this repo to your Zellij layouts directory, or
-merge its `default_tab_template` block into your existing layout.
+Copy `assets/layout.kdl` from this repo to your Zellij layouts directory, then
+**edit it to replace `/home/YOUR_USER` with your real home directory** — Zellij
+does NOT expand `~` inside `plugin location=`.
 
 ```sh
 mkdir -p ~/.config/zellij/layouts
-cp assets/layout.kdl ~/.config/zellij/layouts/context-colors.kdl
+sed "s|/home/YOUR_USER|$HOME|g" assets/layout.kdl \
+   > ~/.config/zellij/layouts/context-colors.kdl
 ```
+
+(The `sed` substitutes your real home directory once at install time; after
+that the file is fully self-contained.)
 
 Then start Zellij with the layout once to load the plugin:
 
@@ -41,7 +46,8 @@ zellij --layout context-colors
 
 ## The `zctx` shell alias
 
-Add to your `~/.zshrc` or `~/.bashrc`:
+The alias targets the plugin via the **same absolute path** used in the layout
+above. Add to your `~/.zshrc` or `~/.bashrc`:
 
 ```sh
 zctx() {
@@ -59,11 +65,17 @@ zctx() {
 }
 ```
 
-Then in any pane:
+`$HOME` is expanded by the shell before `zellij pipe` sees it, so the URL
+matches the one in the (sed-substituted) layout exactly. Then in any pane:
 
 ```sh
 zctx set '#AA3311FF'
 ```
+
+If the `zctx` command appears to do nothing, double-check that the path in your
+layout KDL matches `$HOME/.config/zellij/plugins/zellij-context-colors.wasm`
+byte-for-byte — a mismatch makes Zellij spawn a second plugin instance instead
+of messaging the running one.
 
 ## Config file
 

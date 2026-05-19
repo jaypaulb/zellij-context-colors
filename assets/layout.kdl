@@ -1,10 +1,15 @@
 // Example Zellij layout that starts zellij-context-colors as a headless plugin.
-// Adapt the plugin_url to point at your installed .wasm file.
+//
+// IMPORTANT: Zellij does NOT expand `~` inside `plugin location=`. Replace
+// `/home/YOUR_USER` below with your actual home directory (run `echo $HOME`
+// to see it). The same absolute path must also be used in the `zctx` shell
+// alias (see docs/install.md), otherwise the alias and the layout will refer
+// to two different plugin instances.
 layout {
     default_tab_template {
         children
         pane size=1 borderless=true {
-            plugin location="file:~/.config/zellij/plugins/zellij-context-colors.wasm"
+            plugin location="file:/home/YOUR_USER/.config/zellij/plugins/zellij-context-colors.wasm"
         }
     }
 }
