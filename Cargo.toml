@@ -1,0 +1,23 @@
+[package]
+name = "zellij-context-colors"
+version = "0.1.0"
+edition = "2021"
+authors = ["jaypaulb"]
+description = "Zellij plugin that tints panes by {hostname}/{cwd} context"
+license = "MIT"
+repository = "https://github.com/jaypaulb/zellij-context-colors"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+zellij-tile = "0.41"
+serde = { version = "1", features = ["derive"] }
+toml = "0.8"
+siphasher = "1"
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+strip = true

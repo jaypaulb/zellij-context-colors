@@ -1,0 +1,12 @@
+use zellij_tile::prelude::*;
+
+#[derive(Default)]
+struct State;
+
+impl ZellijPlugin for State {
+    fn load(&mut self, _configuration: std::collections::BTreeMap<String, String>) {}
+    fn update(&mut self, _event: Event) -> bool { false }
+    fn render(&mut self, _rows: usize, _cols: usize) {}
+}
+
+register_plugin!(State);
