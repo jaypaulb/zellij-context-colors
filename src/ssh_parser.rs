@@ -2,7 +2,7 @@
 
 /// OpenSSH options that take a value as the next argv element.
 const SSH_OPTS_WITH_VALUE: &[&str] = &[
-    "-J", "-p", "-i", "-l", "-F", "-L", "-R", "-D", "-W",
+    "-J", "-p", "-P", "-i", "-l", "-F", "-L", "-R", "-D", "-W", "-w",
     "-o", "-b", "-c", "-e", "-m", "-O", "-Q", "-S", "-B", "-E", "-I",
 ];
 
@@ -65,6 +65,22 @@ mod tests {
     fn skips_combined_options() {
         assert_eq!(
             parse_ssh_target(&argv(&["ssh", "-tt", "-p", "22", "-i", "key.pem", "jp@hal"])).as_deref(),
+            Some("hal")
+        );
+    }
+
+    #[test]
+    fn skips_tag_option() {
+        assert_eq!(
+            parse_ssh_target(&argv(&["ssh", "-P", "prod", "hal"])).as_deref(),
+            Some("hal")
+        );
+    }
+
+    #[test]
+    fn skips_tun_option() {
+        assert_eq!(
+            parse_ssh_target(&argv(&["ssh", "-w", "0:1", "hal"])).as_deref(),
             Some("hal")
         );
     }
