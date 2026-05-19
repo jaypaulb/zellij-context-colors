@@ -1,3 +1,5 @@
+mod color;
+
 use zellij_tile::prelude::*;
 
 #[derive(Default)]
