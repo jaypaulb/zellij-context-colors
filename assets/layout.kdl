@@ -1,0 +1,10 @@
+// Example Zellij layout that starts zellij-context-colors as a headless plugin.
+// Adapt the plugin_url to point at your installed .wasm file.
+layout {
+    default_tab_template {
+        children
+        pane size=1 borderless=true {
+            plugin location="file:~/.config/zellij/plugins/zellij-context-colors.wasm"
+        }
+    }
+}
