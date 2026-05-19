@@ -1,6 +1,7 @@
 mod color;
 mod context_key;
 mod ssh_parser;
+mod palette;
 
 use zellij_tile::prelude::*;
 
