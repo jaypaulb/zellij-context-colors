@@ -15,7 +15,20 @@ use std::collections::{BTreeMap, HashMap};
 use std::path::PathBuf;
 use zellij_tile::prelude::*;
 
-const CONFIG_RELPATH: &str = ".config/zellij/context-colors.toml";
+// Zellij plugins run in a WASI sandbox. Only a fixed set of host directories
+// are preopened: /host (user's CWD when zellij launched), /data (plugin-
+// scoped persistent dir under ~/.cache/zellij/<session>/<plugin>/data), and
+// /tmp. The plugin CANNOT see arbitrary paths like /home/<user>/.config/...
+// even though $HOME is exported into the sandbox env — std::fs ENOENTs on
+// any path that does not start with a preopen.
+//
+// We prefer /host because the user is expected to launch from $HOME (the
+// docs and bashrc alias assume that), and a config file under ~/.config/
+// zellij/ is what the smoke test documents. /data is a fallback that always
+// works but lives in the plugin cache dir — fine for surviving sessions but
+// invisible to the user.
+const PRIMARY_CONFIG_PATH: &str = "/host/.config/zellij/context-colors.toml";
+const FALLBACK_CONFIG_PATH: &str = "/data/context-colors.toml";
 
 #[derive(Default)]
 struct State {
@@ -34,7 +47,11 @@ impl ZellijPlugin for State {
         self.local_host = std::env::var("HOSTNAME")
             .or_else(|_| std::env::var("HOST"))
             .unwrap_or_else(|_| "local".to_string());
-        self.config_path = PathBuf::from(&self.home).join(CONFIG_RELPATH);
+        self.config_path = resolve_config_path();
+        eprintln!(
+            "zctx-diag: resolved config_path={}",
+            self.config_path.display()
+        );
         self.config = Config::load_from(&self.config_path).unwrap_or_default();
 
         request_permission(&[
@@ -194,6 +211,28 @@ impl State {
         ctx.last_color = Some(color);
         set_pane_color(PaneId::Terminal(pane_id), None, Some(color.to_rgb_hex()));
     }
+}
+
+/// Pick the config file path that's actually writable from inside the
+/// plugin's WASI sandbox. Tries to create the parent dir of the primary
+/// path first; if that ENOENTs (e.g. zellij was launched from a directory
+/// that isn't a writable preopen, or /host doesn't expose the user's
+/// home), falls back to the plugin's /data dir, which is always preopened
+/// and writable.
+fn resolve_config_path() -> PathBuf {
+    let primary = PathBuf::from(PRIMARY_CONFIG_PATH);
+    if let Some(parent) = primary.parent() {
+        match std::fs::create_dir_all(parent) {
+            Ok(()) => return primary,
+            Err(e) => {
+                eprintln!(
+                    "zctx-diag: primary config dir not writable: {e}; \
+                     falling back to {FALLBACK_CONFIG_PATH}"
+                );
+            }
+        }
+    }
+    PathBuf::from(FALLBACK_CONFIG_PATH)
 }
 
 // Provide a no-op stub for the WASM host import so `cargo test --lib`
