@@ -95,9 +95,15 @@ impl ZellijPlugin for State {
                 self.with_pane(pane_id, |ctx| ctx.on_cwd_changed(normalised));
                 self.apply(pane_id);
             }
-            Event::CommandChanged(PaneId::Terminal(pane_id), argv, is_foreground, _clients)
-                if self.permissions_granted && is_foreground =>
+            Event::CommandChanged(PaneId::Terminal(pane_id), argv, _is_foreground, _clients)
+                if self.permissions_granted =>
             {
+                // is_foreground is intentionally ignored: when SSH exits and
+                // the local shell resumes, Zellij emits the shell event with
+                // is_foreground=false. Filtering on it would drop the only
+                // signal that the SSH session ended, leaving in_ssh stuck.
+                // on_command_changed is a no-op for non-ssh argv when not
+                // in_ssh, so accepting all CommandChanged events is safe.
                 eprintln!(
                     "zctx-diag: dispatching on_command_changed pane={pane_id} argv={argv:?}"
                 );
