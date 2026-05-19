@@ -8,7 +8,7 @@ license = "MIT"
 repository = "https://github.com/jaypaulb/zellij-context-colors"
 
 [lib]
-crate-type = ["cdylib"]
+crate-type = ["cdylib", "rlib"]
 
 [dependencies]
 zellij-tile = "0.44"

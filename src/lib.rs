@@ -2,6 +2,7 @@ mod color;
 mod config;
 mod context_key;
 mod palette;
+mod pipe_cmd;
 mod ssh_parser;
 mod state;
 
@@ -89,8 +90,27 @@ impl ZellijPlugin for State {
     }
 
     fn pipe(&mut self, pipe_message: PipeMessage) -> bool {
-        // Handled in Task 9; placeholder until then.
-        let _ = pipe_message;
+        if !self.permissions_granted { return false; }
+        let Some(payload) = pipe_message.payload else { return false; };
+        let Some((color, pane_id)) = pipe_cmd::parse_zctx_payload(&payload) else {
+            eprintln!("zellij-context-colors: malformed zctx payload: {payload:?}");
+            return false;
+        };
+        self.ensure_pane(pane_id);
+        let key = self.panes[&pane_id].key().to_string();
+        self.config.colors.insert(key.clone(), color);
+        if let Err(e) = self.config.save_to(&self.config_path) {
+            eprintln!("zellij-context-colors: failed to save config: {e}");
+        }
+        // Re-apply to every pane currently on this key. apply() short-circuits
+        // when the new color equals last_color, so this is a no-op for panes
+        // that already display the override.
+        let matching: Vec<u32> = self.panes.iter()
+            .filter(|(_, c)| c.key().to_string() == key)
+            .map(|(id, _)| *id).collect();
+        for id in matching {
+            self.apply(id);
+        }
         false
     }
 
@@ -146,5 +166,12 @@ impl State {
         set_pane_color(PaneId::Terminal(pane_id), None, Some(color.to_rgb_hex()));
     }
 }
+
+// Provide a no-op stub for the WASM host import so `cargo test --lib`
+// can link on native targets. At runtime inside Zellij this symbol is
+// supplied by the WASM host; the stub is compiled in only for tests.
+#[cfg(test)]
+#[no_mangle]
+extern "C" fn host_run_plugin_command() {}
 
 register_plugin!(State);
