@@ -101,6 +101,19 @@ impl ZellijPlugin for State {
     fn render(&mut self, _rows: usize, _cols: usize) {}
 }
 
+// Required: explicit `_start` export.
+//
+// On wasm32-wasip1, `crate-type = ["cdylib"]` does NOT emit `_start`
+// (only `bin` crates do). Zellij's plugin host calls `_start` to run
+// WASI ctors before any plugin callback; without it, instantiation
+// fails with "could not find exported function".
+#[cfg(target_arch = "wasm32")]
+#[no_mangle]
+pub extern "C" fn _start() {
+    extern "C" { fn __wasm_call_ctors(); }
+    unsafe { __wasm_call_ctors(); }
+}
+
 register_plugin!(State);
 ```
 
@@ -111,6 +124,31 @@ cargo build --release --target wasm32-wasip1
 ```
 
 Expected: produces `target/wasm32-wasip1/release/zellij_context_colors.wasm` with no errors. Warnings about unused imports are fine for now.
+
+Verify the export table contains `_start`, `load`, `update`, `render`, `pipe`, `plugin_version` — Zellij rejects the module if `_start` is missing:
+
+```bash
+python3 -c "
+import sys
+b = open('target/wasm32-wasip1/release/zellij_context_colors.wasm','rb').read()
+i=8
+def u(p):
+    r=s=0
+    while True:
+        x=b[p]; p+=1; r|=(x&0x7f)<<s
+        if not x&0x80: return r,p
+        s+=7
+while i<len(b):
+    sid=b[i]; i+=1; sz,i=u(i); end=i+sz
+    if sid==7:
+        n,i=u(i)
+        for _ in range(n):
+            nl,i=u(i); name=b[i:i+nl].decode(); i+=nl; i+=1; _,i=u(i)
+            print(name)
+        break
+    i=end
+"
+```
 
 - [ ] **Step 5: Commit**
 
